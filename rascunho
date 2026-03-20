@@ -1,0 +1,113 @@
+def barra_progresso(progresso):
+
+    tamanho_barra = 20
+    preenchido = int(tamanho_barra * progresso / 100)
+    vazio = tamanho_barra - preenchido
+
+    barra = "█" * preenchido + "░" * vazio
+
+    print("\nProgresso da meta")
+    print(barra, round(progresso, 2), "%")
+
+
+# valores iniciais
+meta_total = 0
+valor_por_deposito = 0
+depositos_totais = 0
+
+# carregar depósitos salvos
+try:
+    with open("dados.txt", "r") as arquivo:
+        depositos_feitos = int(arquivo.read())
+except:
+    depositos_feitos = 0
+
+
+while True:
+
+    print("\n------ MENU ------")
+    print("1 - Criar meta")
+    print("2 - Registrar depósito")
+    print("3 - Ver progresso")
+    print("4 - Sair")
+
+    opcao = input("Escolha uma opção: ").strip()
+
+    # CRIAR META
+    if opcao == "1":
+
+        nome_meta = input("Nome da meta: ")
+        meta_total = int(input("Valor total da meta: "))
+        valor_por_deposito = int(input("Valor de cada depósito: "))
+
+        depositos_totais = int(meta_total / valor_por_deposito)
+        depositos_feitos = 0
+
+        with open("dados.txt", "w") as arquivo:
+            arquivo.write("0")
+
+        print("\nMeta criada com sucesso!")
+
+
+    elif opcao == "2":
+
+     if meta_total == 0:
+        print("Crie uma meta primeiro!")
+        continue
+
+     quantidade = int(input("Quantos depósitos deseja registrar? "))
+
+     if depositos_feitos + quantidade > depositos_totais:
+        print("Esse valor ultrapassa a meta!")
+        continue
+
+     depositos_feitos += quantidade
+
+     with open("dados.txt", "w") as arquivo:
+        arquivo.write(str(depositos_feitos))
+
+     print(quantidade, "depósitos registrados!")
+
+    # VER PROGRESSO
+
+    elif opcao == "3":
+ 
+     if meta_total == 0:
+        print("Crie uma meta primeiro!")
+        continue
+
+     valor_guardado = depositos_feitos * valor_por_deposito
+     progresso = (valor_guardado / meta_total) * 100
+     depositos_restantes = depositos_totais - depositos_feitos
+
+     print("\n------ PROGRESSO ------")
+     print("Depósitos feitos:", depositos_feitos)
+     print("Depósitos restantes:", depositos_restantes)
+     print("Valor guardado:", valor_guardado)
+     print("Progresso:", round(progresso, 2), "%")
+
+     barra_progresso(progresso)
+
+     print("-----------------------\n")
+
+     colunas = 20
+
+    for i in range(depositos_totais):
+
+            if i < depositos_feitos:
+                print("🟩", end=" ")
+            else:
+                print("⬜", end=" ")
+
+            if (i + 1) % colunas == 0:
+                print()
+
+    # SAIR
+    elif opcao == "4":
+        print("Programa encerrado.")
+        break
+
+
+    else:
+        print("Opção inválida.")
+        

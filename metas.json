@@ -1,0 +1,20 @@
+{
+    "carro": {
+        "valor_meta": 50000,
+        "valor_deposito": 50,
+        "depositos_feitos": 320,
+        "historico": []
+    },
+    "car": {
+        "valor_meta": 50000,
+        "valor_deposito": 50,
+        "depositos_feitos": 0,
+        "historico": []
+    },
+    "moto": {
+        "valor_meta": 20000,
+        "valor_deposito": 200,
+        "depositos_feitos": 20,
+        "historico": []
+    }
+}
