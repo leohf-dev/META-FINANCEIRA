@@ -1,35 +1,24 @@
 import streamlit as st
-import json
+import metas
+from datetime import datetime
 
 # -------------------------
-# FUNÇÕES
-# -------------------------
-
-def carregar_metas():
-    try:
-        with open("metas.json", "r") as f:
-            return json.load(f)
-    except:
-        return {}
-
-def salvar_metas(metas):
-    with open("metas.json", "w") as f:
-        json.dump(metas, f, indent=4)
-
-# -------------------------
-# INTERFACE
+# CONFIG
 # -------------------------
 
 st.set_page_config(page_title="Meta Financeira", layout="centered")
 
 st.title("💰 Meta Financeira")
 
-metas = carregar_metas()
+metas_data = metas.carregar_metas()
 
 menu = st.sidebar.selectbox("Menu", [
     "Criar meta",
     "Registrar depósito",
-    "Ver progresso"
+    "Ver progresso",
+    "Ver histórico",
+    "Simular meta",
+    "Apagar meta"
 ])
 
 # -------------------------
@@ -46,15 +35,18 @@ if menu == "Criar meta":
 
     if st.button("Criar"):
 
-        metas[nome] = {
-            "valor_meta": valor_meta,
-            "valor_deposito": valor_deposito,
-            "depositos_feitos": 0,
-            "historico": []
-        }
+        if nome == "":
+            st.error("Digite um nome")
+        else:
+            metas_data[nome] = {
+                "valor_meta": valor_meta,
+                "valor_deposito": valor_deposito,
+                "depositos_feitos": 0,
+                "historico": []
+            }
 
-        salvar_metas(metas)
-        st.success("Meta criada!")
+            metas.salvar_metas(metas_data)
+            st.success("Meta criada!")
 
 # -------------------------
 # REGISTRAR DEPÓSITO
@@ -64,14 +56,14 @@ elif menu == "Registrar depósito":
 
     st.header("Registrar depósito")
 
-    if metas:
+    if metas_data:
 
-        nome = st.selectbox("Escolha a meta", list(metas.keys()))
+        nome = st.selectbox("Escolha a meta", list(metas_data.keys()))
         quantidade = st.number_input("Quantidade", min_value=1)
 
         if st.button("Depositar"):
 
-            meta = metas[nome]
+            meta = metas_data[nome]
 
             total = meta["valor_meta"] // meta["valor_deposito"]
 
@@ -79,7 +71,16 @@ elif menu == "Registrar depósito":
                 st.error("Ultrapassa a meta!")
             else:
                 meta["depositos_feitos"] += quantidade
-                salvar_metas(metas)
+
+                # HISTÓRICO
+                for i in range(quantidade):
+                    registro = {
+                        "data": datetime.now().strftime("%d/%m/%Y"),
+                        "valor": meta["valor_deposito"]
+                    }
+                    meta["historico"].append(registro)
+
+                metas.salvar_metas(metas_data)
                 st.success("Depósito registrado!")
 
     else:
@@ -93,34 +94,149 @@ elif menu == "Ver progresso":
 
     st.header("Progresso")
 
-    if metas:
+    if metas_data:
 
-        nome = st.selectbox("Escolha a meta", list(metas.keys()))
-        meta = metas[nome]
+        nome = st.selectbox("Escolha a meta", list(metas_data.keys()))
+        meta = metas_data[nome]
 
         total = meta["valor_meta"] // meta["valor_deposito"]
         feitos = meta["depositos_feitos"]
 
-        progresso = feitos / total
+        progresso = feitos / total if total > 0 else 0
 
         st.progress(progresso)
+        st.write(f"Progresso: {round(progresso * 100, 2)}%")
 
         st.write(f"Depósitos feitos: {feitos}")
         st.write(f"Restantes: {total - feitos}")
+        st.write(f"Guardado: R$ {feitos * meta['valor_deposito']}")
 
-        # GRID VISUAL 🔥
+        # 🔥 GRID 
         st.subheader("Mapa de depósitos")
 
-        cols = 10
-        linha = ""
+        tamanho_bloco = 250
+        colunas = 25
 
-        for i in range(total):
+        import math
+        total_blocos = math.ceil(total / tamanho_bloco)
 
-            if i < feitos:
-                linha += "🟩"
+        for bloco in range(total_blocos):
+
+            inicio = bloco * tamanho_bloco
+            fim = min(inicio + tamanho_bloco, total)
+
+            st.write(f"Bloco {bloco + 1} ({inicio + 1} até {fim})")
+
+            grid = ""
+
+            for i in range(inicio, fim):
+
+                if i < feitos:
+                    grid += "🟩"
+                else:
+                    grid += "⬜"
+
+                if (i - inicio + 1) % colunas == 0:
+                    grid += "\n"
+
+            st.markdown(f"```\n{grid}\n```")
+
+    else:
+        st.warning("Nenhuma meta criada")
+
+# -------------------------
+# HISTÓRICO
+# -------------------------
+
+elif menu == "Ver histórico":
+
+    st.header("Histórico")
+
+    if metas_data:
+
+        nome = st.selectbox("Escolha a meta", list(metas_data.keys()))
+        meta = metas_data[nome]
+
+        historico = meta.get("historico", [])
+
+        if not historico:
+            st.warning("Nenhum depósito ainda")
+        else:
+            total = 0
+
+            for registro in historico:
+                st.write(f"{registro['data']} - R$ {registro['valor']}")
+                total += registro["valor"]
+
+            st.write(f"Total depositado: R$ {total}")
+
+    else:
+        st.warning("Nenhuma meta criada")
+
+
+elif menu == "Apagar meta":
+
+    st.header("Apagar meta")
+
+    if metas_data:
+
+        nome = st.selectbox("Escolha a meta para apagar", list(metas_data.keys()))
+
+        confirmacao = st.checkbox("Tenho certeza que quero apagar")
+
+        if st.button("Apagar"):
+
+            if not confirmacao:
+                st.warning("Confirme antes de apagar")
             else:
-                linha += "⬜"
+                del metas_data[nome]
+                metas.salvar_metas(metas_data)
+                st.success("Meta apagada com sucesso!")
 
-            if (i + 1) % cols == 0:
-                st.text(linha)
-                linha = ""
+    else:
+        st.warning("Nenhuma meta criada")
+
+
+elif menu == "Simular meta":
+
+    st.header("Simulação financeira")
+
+    if metas_data:
+
+        nome = st.selectbox("Escolha a meta", list(metas_data.keys()))
+        meta = metas_data[nome]
+
+        valor_meta = meta["valor_meta"]
+        valor_deposito = meta["valor_deposito"]
+
+        depositos_mes = st.number_input("Depósitos por mês", min_value=1)
+        juros_anual = st.number_input("Juros anual (%)", min_value=0, value=10)
+
+        if st.button("Simular"):
+
+            saldo = 0
+            meses = 0
+
+            deposito_mensal = valor_deposito * depositos_mes
+            juros_mensal = (1 + juros_anual / 100) ** (1/12) - 1
+
+            while saldo < valor_meta:
+                saldo += deposito_mensal
+                saldo = saldo * (1 + juros_mensal)
+                meses += 1
+
+            anos = meses // 12
+            meses_restantes = meses % 12
+
+            total_depositado = deposito_mensal * meses
+            ganho_juros = saldo - total_depositado
+
+            st.success("Resultado da simulação")
+
+            st.write(f"Tempo: {anos} anos e {meses_restantes} meses")
+            st.write(f"Total depositado: R$ {int(total_depositado)}")
+            st.write(f"Valor final: R$ {int(saldo)}")
+            st.write(f"Ganho com juros: R$ {int(ganho_juros)}")
+
+    else:
+        st.warning("Nenhuma meta criada")
